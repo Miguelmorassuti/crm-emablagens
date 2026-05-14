@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────
+// ENUM: Segmentos de clientes do setor alimentício
+// ─────────────────────────────────────────────────────────
+enum Segment {
+  PIZZARIA
+  HAMBURGUERIA
+  PADARIA
+  RESTAURANTE
+  DOCERIA
+  LANCHONETE
+  SORVETERIA
+  OUTROS
+}
+
+// ─────────────────────────────────────────────────────────
+// USER — Vendedores/Usuários do sistema CRM
+// ─────────────────────────────────────────────────────────
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────────────────────
+// CUSTOMER — Carteira de clientes do distribuidor
+// ─────────────────────────────────────────────────────────
+model Customer {
+  id   String @id @default(cuid())
+  name String // Nome Fantasia (ex: "Pizzaria do Zé")
+
+  contactName String  // Nome do dono ou comprador
+  whatsapp    String  // Número WhatsApp (ex: "11999998888")
+  segment     Segment // Tipo de estabelecimento
+
+  // ── Inteligência de Reposição ──────────────────────────
+  lastOrderDate    DateTime? // Data da última compra registrada
+  restockCycleDays Int       // Ciclo médio de reposição em dias (ex: 15)
+
+  // ── Status e Auditoria ────────────────────────────────
+  isActive  Boolean  @default(true)
+  notes     String?  // Observações livres sobre o cliente
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // ── Relacionamentos ───────────────────────────────────
+  orders Order[]
+
+  @@map("customers")
+}
+
+// ─────────────────────────────────────────────────────────
+// ORDER — Histórico de pedidos (CRM simplificado, não ERP)
+// ─────────────────────────────────────────────────────────
+model Order {
+  id           String   @id @default(cuid())
+  orderDate    DateTime // Data em que a venda foi realizada
+  totalValue   Decimal  @db.Decimal(10, 2) // Valor em R$
+  mainProducts String   // Descrição livre (ex: "1000 Caixas de Pizza, 500 Copos Térmicos")
+  notes        String?  // Observações do pedido
+
+  // ── Relacionamento com Cliente ────────────────────────
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("orders")
+}
